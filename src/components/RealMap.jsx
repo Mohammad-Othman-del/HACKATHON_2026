@@ -3,7 +3,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 const OLD_CITY = [[31.7725, 35.2255], [31.7835, 35.2375]];
-const COLORS = { shop: "#b3862c", historical: "#1c2541", trail: "#a8432f" };
+const COLORS = { shop: "#b3862c", historical: "#3a2516", trail: "#a8432f" };
 
 // A real street map (OpenStreetMap tiles drawn with Leaflet).
 // If the tiles can't load (no internet), it calls onFail so the page shows the drawn map instead.

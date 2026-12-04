@@ -28,7 +28,7 @@ export default function QrCodes() {
       <div className="qr-grid">
         {places.map((p) => (
           <div key={p.id} className="qr-card">
-            <QRCodeSVG value={`${base}/place/${p.id}`} size={148} level="M" fgColor="#1c2541" />
+            <QRCodeSVG value={`${base}/place/${p.id}`} size={148} level="M" fgColor="#3a2516" />
             <strong>{p.name.ar}</strong>
             <span dir="ltr">{p.name.en}</span>
             <small>امسح واسمع الحكاية · Scan for the story</small>
