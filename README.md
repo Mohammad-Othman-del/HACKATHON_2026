@@ -1,65 +1,44 @@
-# حكاية حجر وزاوية · A Tale of Stone and Corner
+# حكاية سوق – Old City Stories
 
-Jerusalem's Old City as a living, interactive museum. Scan a QR code at a stop, hear its story, ask the AI about what's in front of you, and collect stamps at local shops.
-
-ITIQ Hackathon Jerusalem · 4 December 2026
+Web app for the ITIQ Hackathon: every shop and site in Jerusalem's Old City gets a QR code that opens its story.
 
 ## Run it
 
-```bash
+```
 npm install
-cp .env.example .env.local   # fill in keys (shared privately, never committed)
-npm run dev                  # http://localhost:3000
+npm run dev
 ```
 
-The app runs without any keys. "Ask the Stone" gives a demo answer and stamps are saved in the browser.
+Open http://localhost:5173
 
-## Screens
+## Turn on the AI
 
-| URL | Screen | Owner |
-|---|---|---|
-| `/` | Pick local/tourist + language | A |
-| `/map` | Map with the 4 stops | A |
-| `/passport` | Digital passport and Explorer reward | A |
-| `/spot/<id>` | Story: audio, then/now slider, Ask the Stone, Corner Challenge | B |
-| `/api/ask` | Photo → Gemini answer, using only our facts | C |
+1. Copy `.env.example` to `.env`
+2. Put one key in it (`GEMINI_API_KEY` or `OPENAI_API_KEY`)
+3. Restart `npm run dev`
 
-Each QR code just points to `https://<your-site>/spot/<id>`.
+Without a key the app still works and shows demo answers.
 
-## Who owns what
+## Deploy (Vercel)
 
-| Person | Role | Files |
-|---|---|---|
-| A | Frontend | `app/page.tsx`, `app/map/`, `app/passport/`, `components/MapView.tsx`, `app/layout.tsx`, `app/globals.css` |
-| B | Frontend | `app/spot/` |
-| C | AI + backend | `app/api/`, `lib/supabase.ts`, `lib/visitor.ts`, `supabase/` |
-| D | Content + pitch | `data/spots.json`, `public/img/`, `public/audio/`, slides, QR codes |
+1. Push the folder to GitHub
+2. Vercel → New Project → import the repo
+3. Add the same key under Settings → Environment Variables
+4. Open the QR page on the live site and print the codes
 
-Edit only your own files. If you need a change in someone else's file, ask them.
+Offline mode (service worker) only runs on the deployed site, or with `npm run build && npm run preview`.
 
-**Shared files with one owner:**
-- `package.json`: install new libraries only after telling the team.
-- `data/spots.json`: only D edits it.
-- `lib/types.ts`: this is the data contract. Change it only after the whole team agrees.
+## Where things are
 
-## Git workflow
+| Path | What it holds |
+| --- | --- |
+| `src/data/places.json` | All places and stories. Shops marked `"status": "verify"` are real: confirm details before the pitch |
+| `src/i18n.jsx` | Every interface text, Arabic and English |
+| `src/pages/` | Home, Place (story), TrailPlanner, Passport, StoryBuilder, QrCodes |
+| `src/index.css` | Colours and layout (tokens at the top) |
+| `api/` | The AI function |
+| `public/images/`, `public/audio/` | Put photos and recordings here, named as in `places.json` |
+| `public/sw.js` | Offline support |
+| `src/components/RealMap.jsx` | The real map (OpenStreetMap + Leaflet). Without internet the page falls back to the drawn map in `src/pages/MapPage.jsx` |
 
-```bash
-git checkout -b <your-branch>        # once: e.g. map-screen, story-screen, ai-route, content
-
-# repeat every hour or whenever something works:
-git add . && git commit -m "what you did"
-git pull origin main                 # bring in teammates' work
-git push origin <your-branch>        # open a Pull Request on GitHub and merge it
-```
-
-- Post "merging now" in the group chat before merging into `main`, and "done" after.
-- After someone merges, everyone runs `git pull origin main`.
-- One hour before the deadline: no new features. Fix bugs and rehearse the demo twice.
-
-## Setup notes
-
-- **Supabase (C):** Run `supabase/schema.sql` in the SQL editor and put the URL and anon key in `.env.local`. Spots stay in `data/spots.json`; only stamps go in the database.
-- **Gemini (C):** Put `GEMINI_API_KEY` in `.env.local`. The prompt is in `app/api/ask/route.ts`.
-- **Content (D):** Replace the placeholder stories, merchant names and offers in `data/spots.json`. Check the coordinates; the current ones are approximate. Put photos in `public/img/` and audio in `public/audio/`, then update the paths. A story audio clip set to `null` shows "Audio coming soon."
-- **Deploy:** Import the repo into Vercel, add the same environment variables there, and every push to `main` goes live.
+Place positions in `places.json` are approximate. Before the pitch, correct `lat` / `lng` for the shops you will show (right-click a spot in Google Maps to copy its coordinates).
