@@ -5,6 +5,13 @@ import { useLang } from "../i18n.jsx";
 import Icon from "../components/Icon.jsx";
 
 const SHOP_CATEGORIES = ["crafts", "food", "shops"];
+const OLD_CITY_AREAS = [
+  { key: "khan", labelKey: "areaKhan", lat: 31.7795, lng: 35.2310, street: { ar: "سوق خان الزيت", en: "Khan al-Zeit Market" } },
+  { key: "muslim", labelKey: "qMuslim", lat: 31.7801, lng: 35.2323, street: { ar: "الحي الإسلامي", en: "Muslim Quarter" } },
+  { key: "christian", labelKey: "qChristian", lat: 31.7782, lng: 35.2292, street: { ar: "حارة النصارى", en: "Christian Quarter" } },
+  { key: "armenian", labelKey: "qArmenian", lat: 31.7746, lng: 35.2289, street: { ar: "حارة الأرمن", en: "Armenian Quarter" } },
+  { key: "jewish", labelKey: "qJewish", lat: 31.7757, lng: 35.2314, street: { ar: "حارة اليهود", en: "Jewish Quarter" } },
+];
 
 // Used when the AI isn't connected, so the flow can still be shown
 function demoStory(name, notes) {
@@ -24,6 +31,9 @@ export default function StoryBuilder() {
   const [name, setName] = useState("");
   const [category, setCategory] = useState("crafts");
   const [founded, setFounded] = useState("");
+  const [area, setArea] = useState("khan");
+  const [street, setStreet] = useState("");
+  const [gpsLoc, setGpsLoc] = useState(null);
   const [notes, setNotes] = useState("");
   const [audioUrl, setAudioUrl] = useState(null);
   const [photos, setPhotos] = useState([]);
@@ -127,24 +137,45 @@ Reply with JSON only, no extra text:
     if (f) try { setAudioUrl(await fileToDataUrl(f)); } catch {}
   }
 
+  function detectGps() {
+    if (!navigator.geolocation) return setMsg(t("gpsUnavailable"));
+    setMsg("");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setGpsLoc({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => setMsg(t("gpsDenied")),
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }
+
   function publish() {
     const id = slugify(result.name?.en || name);
+    const preset = OLD_CITY_AREAS.find((a) => a.key === area) || OLD_CITY_AREAS[0];
+    const cleanStreet = street.trim();
     const place = {
       id,
       type: "shop",
       category,
       name: result.name,
       founded: founded ? Number(founded) || founded : null,
+      location: {
+        lat: gpsLoc ? gpsLoc.lat : preset.lat,
+        lng: gpsLoc ? gpsLoc.lng : preset.lng,
+        approx: !gpsLoc,
+        street: cleanStreet ? { ar: cleanStreet, en: cleanStreet } : preset.street,
+      },
       story: result.story,
       image: photos[0] || null,
       photos,
       audio: audioUrl,
       custom: true,
     };
-    // if the recording is too big for browser storage, save the story without it
-    // then drop the audio, then the extra photos, until it fits
-    if (!addCustomPlace(place) && !addCustomPlace({ ...place, audio: null })) {
-      addCustomPlace({ ...place, audio: null, image: null, photos: [] });
+    // if the recording is too big for browser storage, drop audio then extra photos until it fits
+    const savedFull = addCustomPlace(place);
+    if (!savedFull) {
+      const savedNoAudio = addCustomPlace({ ...place, audio: null });
+      if (!savedNoAudio && !addCustomPlace({ ...place, audio: null, image: null, photos: [] })) {
+        return setMsg(t("mediaFull"));
+      }
     }
     navigate(`/place/${id}`);
   }
@@ -175,6 +206,19 @@ Reply with JSON only, no extra text:
 
             <label htmlFor="shop-year">{t("foundedYear")}</label>
             <input id="shop-year" value={founded} onChange={(e) => setFounded(e.target.value)} placeholder="1950" inputMode="numeric" dir="ltr" />
+
+            <label htmlFor="shop-area">{t("shopArea")}</label>
+            <div className="row">
+              <select id="shop-area" className="grow" value={area} onChange={(e) => { setArea(e.target.value); setGpsLoc(null); }}>
+                {OLD_CITY_AREAS.map((a) => <option key={a.key} value={a.key}>{t(a.labelKey)}</option>)}
+              </select>
+              <button type="button" className="btn btn-line mini" onClick={detectGps}>
+                <Icon name="pin" size={16} /> {gpsLoc ? t("gpsSaved") : t("startGps")}
+              </button>
+            </div>
+
+            <label htmlFor="shop-street">{t("shopStreet")}</label>
+            <input id="shop-street" value={street} onChange={(e) => setStreet(e.target.value)} placeholder={t("shopStreetPh")} />
 
             <button className="btn btn-navy wide" onClick={() => (name.trim() ? (setMsg(""), setStep(2)) : setMsg(t("needFields")))}>
               {t("step")} 2: {t("b2")}

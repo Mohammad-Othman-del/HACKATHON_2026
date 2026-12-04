@@ -118,8 +118,15 @@ export function getPassport() {
   return load("passport", []);
 }
 
+export const PURCHASE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
 export function getWallet() {
-  return load("wallet", { points: 0, coupons: [] });
+  const w = load("wallet", { points: 0, coupons: [], purchases: {} });
+  return {
+    points: Number(w?.points) || 0,
+    coupons: Array.isArray(w?.coupons) ? w.coupons : [],
+    purchases: w?.purchases && typeof w.purchases === "object" ? w.purchases : {},
+  };
 }
 function setWallet(w) {
   save("wallet", w);
@@ -139,20 +146,49 @@ export function stamp(id) {
   return true;
 }
 
-/** The shopkeeper types the shop's code after a purchase. Returns true if it matched. */
+/**
+ * The shopkeeper types the shop's code after a purchase.
+ * Returns "ok" | "wrong" | "cooldown" (prevents farming the same shop repeatedly).
+ */
 export function confirmPurchase(place, code) {
-  if (!place.shopCode || code.trim() !== place.shopCode) return false;
-  addPoints(POINTS.purchase);
-  return true;
+  if (!place.shopCode || code.trim() !== place.shopCode) return "wrong";
+  const w = getWallet();
+  const lastAt = w.purchases[place.id];
+  if (lastAt && Date.now() - lastAt < PURCHASE_COOLDOWN_MS) return "cooldown";
+  setWallet({
+    ...w,
+    points: w.points + POINTS.purchase,
+    purchases: { ...w.purchases, [place.id]: Date.now() },
+  });
+  return "ok";
 }
 
-/** Spends points on a shop's offer. Returns the coupon, or null without enough points. */
+/** Spends points on a shop's offer. Returns a unique voucher coupon, or null without enough points. */
 export function redeemOffer(place) {
   const w = getWallet();
+  const existing = w.coupons.find((c) => c.placeId === place.id && !c.used);
+  if (existing) return existing;
   if (!place.offer || w.points < place.offer.cost) return null;
-  const coupon = { placeId: place.id, code: place.offer.code, at: Date.now() };
-  setWallet({ points: w.points - place.offer.cost, coupons: [coupon, ...w.coupons] });
+  const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const coupon = {
+    placeId: place.id,
+    code: `${place.offer.code}-${suffix}`,
+    at: Date.now(),
+    used: false,
+  };
+  setWallet({
+    ...w,
+    points: w.points - place.offer.cost,
+    coupons: [coupon, ...w.coupons],
+  });
   return coupon;
+}
+
+/** Marks a redeemed voucher code as used by the shopkeeper. */
+export function markCouponUsed(code) {
+  const w = getWallet();
+  const coupons = w.coupons.map((c) => (c.code === code ? { ...c, used: true, usedAt: Date.now() } : c));
+  setWallet({ ...w, coupons });
 }
 
 // ---------- AI ----------

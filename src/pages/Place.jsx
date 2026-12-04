@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { getPlace, stamp, POINTS } from "../store.js";
 import { useLang } from "../i18n.jsx";
 import PlaceImage from "../components/PlaceImage.jsx";
@@ -16,6 +16,7 @@ const LANGS = [
 
 export default function Place() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { t, pick, lang: uiLang } = useLang();
   const place = getPlace(id);
   const [lang, setLang] = useState(uiLang);
@@ -62,6 +63,31 @@ export default function Place() {
           <span><Icon name={place.category} size={54} /><b>{t("stamped")}</b></span>
         </div>
       )}
+
+      <div className="place-nav">
+        <button
+          type="button"
+          className="back-link"
+          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))}
+        >
+          <span aria-hidden="true">{uiLang === "ar" ? "→" : "←"}</span> {t("back")}
+        </button>
+        {available.length > 1 && (
+          <div className="lang-switch" role="group" aria-label={t("storyLang")}>
+            {available.map((l) => (
+              <button
+                key={l.key}
+                type="button"
+                className={current.key === l.key ? "on" : ""}
+                onClick={() => setLang(l.key)}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
       <div className="place-top">
         <PlaceImage place={{ ...place, image: place.photos?.[0] || place.image }} className="arch" />
         <div className="place-head">
@@ -84,7 +110,7 @@ export default function Place() {
         </div>
       )}
 
-      <PlaceMedia key={"m" + place.id} place={place} />
+      <PlaceMedia key={"m" + place.id} place={place} storyText={story || ""} storyLang={current.key} />
 
       <article className="story" dir={current.dir} lang={current.key}>
         {story ? story.split("\n").map((para, i) => <p key={i}>{para}</p>) : <p>{t("noStory")}</p>}

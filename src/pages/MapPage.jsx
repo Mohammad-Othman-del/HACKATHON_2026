@@ -43,6 +43,8 @@ export default function MapPage() {
   const stops = (trail?.stops || []).map((s) => places.find((p) => p.id === s.id)).filter(Boolean);
   const stopNum = (id) => stops.findIndex((p) => p.id === id) + 1;
   const sel = places.find((p) => p.id === selected);
+  const selStopIdx = sel ? stopNum(sel.id) : 0;
+  const selStopNote = sel && selStopIdx ? trail?.stops?.find((s) => s.id === sel.id)?.note : "";
   const gmapsUrl = stops.length > 1 ? googleMapsTrailUrl(stops) : null;
 
   function clearTrail() {
@@ -120,8 +122,12 @@ export default function MapPage() {
             <button className="map-close" onClick={() => setSelected(null)} aria-label="Close"><Icon name="close" size={18} /></button>
             <span className="map-card-icon"><Icon name={sel.category} /></span>
             <div>
-              <small className="eyebrow">{t("cat_" + sel.category)}</small>
+              <small className="eyebrow">
+                {t("cat_" + sel.category)}
+                {selStopIdx > 0 && ` · ${t("stopLabel", { n: selStopIdx })}`}
+              </small>
               <strong>{pick(sel.name)}</strong>
+              {selStopNote && <p className="hint">{selStopNote}</p>}
               <Link to={`/place/${sel.id}`} className="btn btn-gold">{t("openStory")}</Link>
             </div>
           </div>

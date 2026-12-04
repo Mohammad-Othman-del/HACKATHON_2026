@@ -3,8 +3,19 @@
 //   GEMINI_API_KEY  -> Google Gemini
 //   OPENAI_API_KEY  -> OpenAI
 //   none            -> returns "MOCK" so the frontend uses demo answers
+export const MAX_PROMPT_CHARS = 12000;
+
 export async function askAI(prompt, env = process.env, { json = false } = {}) {
-  if (!prompt) throw new Error("Missing prompt");
+  if (typeof prompt !== "string" || !prompt.trim()) {
+    const err = new Error("Missing prompt");
+    err.status = 400;
+    throw err;
+  }
+  if (prompt.length > MAX_PROMPT_CHARS) {
+    const err = new Error("Prompt too long");
+    err.status = 400;
+    throw err;
+  }
 
   if (env.GEMINI_API_KEY) {
     const model = env.GEMINI_MODEL || "gemini-2.5-flash";

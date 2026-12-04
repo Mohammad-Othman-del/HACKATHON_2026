@@ -15,14 +15,18 @@ export default function Scan() {
   useEffect(() => {
     let stream;
     let frame;
+    let unknownTimer;
+    let lastScan = 0;
     let stopped = false;
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
-    function tick() {
+    function tick(now = 0) {
       if (stopped) return;
       const v = videoRef.current;
-      if (v && v.readyState >= 2 && v.videoWidth) {
+      // Throttle decoding to ~6.5 FPS (150ms) to save phone battery without losing responsiveness
+      if (v && v.readyState >= 2 && v.videoWidth && now - lastScan >= 150) {
+        lastScan = now;
         // scan a reduced frame: faster, and plenty for a QR code
         const scale = Math.min(1, 480 / v.videoWidth);
         canvas.width = v.videoWidth * scale;
@@ -39,6 +43,8 @@ export default function Scan() {
             return;
           }
           setStatus("unknown");
+          clearTimeout(unknownTimer);
+          unknownTimer = setTimeout(() => !stopped && setStatus("looking"), 2500);
         }
       }
       frame = requestAnimationFrame(tick);
@@ -59,6 +65,7 @@ export default function Scan() {
 
     return () => {
       stopped = true;
+      clearTimeout(unknownTimer);
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach((tr) => tr.stop());
     };

@@ -8,6 +8,6 @@ export default async function handler(req, res) {
     const text = await askAI(prompt, process.env, { json: Boolean(json) });
     res.status(200).json({ text });
   } catch (e) {
-    res.status(500).json({ error: String(e.message || e) });
+    res.status(e.status || 500).json({ error: String(e.message || e) });
   }
 }

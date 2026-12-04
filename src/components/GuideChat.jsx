@@ -14,17 +14,23 @@ export default function GuideChat({ place }) {
     const q = question.trim();
     if (!q || busy) return;
     setInput("");
+    const history = messages
+      .filter((m) => m.from === "me" || m.from === "guide")
+      .slice(-6)
+      .map((m) => `${m.from === "me" ? "Visitor" : "Guide"}: ${m.text}`)
+      .join("\n");
     setMessages((m) => [...m, { from: "me", text: q }]);
     setBusy(true);
     const facts = [
       `Name: ${place.name?.en || place.name?.ar}`,
       place.founded ? `Founded: ${JSON.stringify(place.founded)}` : "",
       place.period ? `Period: ${place.period.en || place.period}` : "",
+      place.location?.street ? `Street: ${place.location.street.en || place.location.street.ar || place.location.street}` : "",
       `Story: ${place.story?.en || place.story?.ar}`,
     ].filter(Boolean).join("\n");
     const prompt = `You are a friendly local guide in the Old City of Jerusalem, talking to a visitor standing at this place.
-${facts}
-Answer the visitor's question in ${lang === "ar" ? "Arabic" : "English"}, in 2-3 short sentences.
+${facts}${history ? `\n\nConversation so far:\n${history}` : ""}
+Answer the visitor's latest question in ${lang === "ar" ? "Arabic" : "English"}, in 2-3 short sentences.
 Use ONLY the facts above. If they don't cover the question, say you don't know and suggest asking the owner.
 Question: ${q}`;
     let answer = null, err = "";

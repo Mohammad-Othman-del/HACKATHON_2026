@@ -18,7 +18,7 @@ function localApi(env) {
             const text = await askAI(prompt, env, { json: Boolean(json) });
             res.end(JSON.stringify({ text }));
           } catch (e) {
-            res.statusCode = 500;
+            res.statusCode = e.status || 500;
             res.end(JSON.stringify({ error: String(e.message || e) }));
           }
         });

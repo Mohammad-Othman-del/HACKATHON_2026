@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getWallet, redeemOffer, confirmPurchase, POINTS } from "../store.js";
+import { getWallet, redeemOffer, confirmPurchase, markCouponUsed, POINTS } from "../store.js";
 import { useLang } from "../i18n.jsx";
 import Icon from "./Icon.jsx";
 
@@ -8,19 +8,23 @@ export default function ShopOffers({ place }) {
   const { t, pick } = useLang();
   const [wallet, setWallet] = useState(getWallet());
   const [code, setCode] = useState("");
-  const [result, setResult] = useState(null); // "ok" | "wrong"
+  const [result, setResult] = useState(null); // "ok" | "wrong" | "cooldown"
 
   const offer = place.offer;
-  const coupon = wallet.coupons.find((c) => c.placeId === place.id);
+  const coupon = wallet.coupons.find((c) => c.placeId === place.id && !c.used);
   const missing = offer ? offer.cost - wallet.points : 0;
 
   function redeem() {
     redeemOffer(place);
     setWallet(getWallet());
   }
+  function useCoupon(voucherCode) {
+    markCouponUsed(voucherCode);
+    setWallet(getWallet());
+  }
   function confirm(e) {
     e.preventDefault();
-    setResult(confirmPurchase(place, code) ? "ok" : "wrong");
+    setResult(confirmPurchase(place, code));
     setCode("");
     setWallet(getWallet());
   }
@@ -35,6 +39,9 @@ export default function ShopOffers({ place }) {
             <div className="coupon">
               <small>{t("couponReady")}</small>
               <code dir="ltr">{coupon.code}</code>
+              <button type="button" className="btn btn-line mini" onClick={() => useCoupon(coupon.code)}>
+                <Icon name="check" size={15} /> {t("markUsed")}
+              </button>
             </div>
           ) : (
             <>
@@ -42,7 +49,9 @@ export default function ShopOffers({ place }) {
               {missing > 0 ? (
                 <span className="dim">{t("needMore", { n: missing })}</span>
               ) : (
-                <button className="btn btn-gold" onClick={redeem}><Icon name="sparkle" size={18} /> {t("redeem")}</button>
+                <button type="button" className="btn btn-gold" onClick={redeem}>
+                  <Icon name="sparkle" size={18} /> {t("redeem")}
+                </button>
               )}
             </>
           )}
@@ -59,6 +68,7 @@ export default function ShopOffers({ place }) {
           </form>
           {place.demo && <p className="hint">{t("shopCodeDemo")}</p>}
           {result === "ok" && <p className="note" role="status">{t("codeOk", { n: POINTS.purchase })}</p>}
+          {result === "cooldown" && <p className="note" role="status">{t("codeCooldown")}</p>}
           {result === "wrong" && <p className="note warn" role="alert">{t("codeWrong")}</p>}
         </section>
       )}
