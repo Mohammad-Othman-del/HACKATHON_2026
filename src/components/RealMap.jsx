@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { fetchWalkingPath } from "../lib/trailGeo.js";
 
 const OLD_CITY = [[31.7725, 35.2255], [31.7835, 35.2375]];
 const COLORS = { shop: "#b3862c", historical: "#3a2516", trail: "#a8432f" };
@@ -10,7 +11,8 @@ const COLORS = { shop: "#b3862c", historical: "#3a2516", trail: "#a8432f" };
 export default function RealMap({ places, seen, stops, selected, onSelect, onFail }) {
   const boxRef = useRef(null);
   const mapRef = useRef(null);
-  const layerRef = useRef(null);
+  const routeLayerRef = useRef(null);
+  const pinLayerRef = useRef(null);
 
   useEffect(() => {
     const map = L.map(boxRef.current, { minZoom: 15, maxZoom: 19 }).fitBounds(OLD_CITY);
@@ -23,7 +25,8 @@ export default function RealMap({ places, seen, stops, selected, onSelect, onFai
       .on("tileload", () => (loaded = true))
       .addTo(map);
     const timer = setTimeout(() => !loaded && onFail(), 4000);
-    layerRef.current = L.layerGroup().addTo(map);
+    routeLayerRef.current = L.layerGroup().addTo(map);
+    pinLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     return () => {
       clearTimeout(timer);
@@ -31,17 +34,44 @@ export default function RealMap({ places, seen, stops, selected, onSelect, onFai
     };
   }, []);
 
-  // redraw pins and the trail whenever something changes
+  // Draw trail polyline immediately, then upgrade to real pedestrian alleyway path via OSRM
+  const stopKey = stops.map((s) => s.id).join(",");
   useEffect(() => {
-    const layer = layerRef.current;
+    const routeLayer = routeLayerRef.current;
+    const map = mapRef.current;
+    if (!routeLayer || !map) return;
+    routeLayer.clearLayers();
+    if (stops.length < 2) return;
+
+    const straight = stops.map((p) => [p.location.lat, p.location.lng]);
+    const fallbackLine = L.polyline(straight, {
+      color: COLORS.trail, weight: 4, dashArray: "2 10", lineCap: "round",
+    }).addTo(routeLayer);
+
+    if (!selected) {
+      map.fitBounds(L.latLngBounds(straight), { padding: [36, 36], maxZoom: 17 });
+    }
+
+    let cancelled = false;
+    fetchWalkingPath(stops).then((walkCoords) => {
+      if (cancelled || !walkCoords || !routeLayerRef.current) return;
+      routeLayer.clearLayers();
+      // Subtle paper casing makes the alleyway route stand out over street labels
+      L.polyline(walkCoords, { color: "#fbf7ee", weight: 7, opacity: 0.85, lineCap: "round", lineJoin: "round" }).addTo(routeLayer);
+      L.polyline(walkCoords, { color: COLORS.trail, weight: 4, opacity: 0.95, lineCap: "round", lineJoin: "round" }).addTo(routeLayer);
+    });
+
+    return () => {
+      cancelled = true;
+      fallbackLine.remove();
+    };
+  }, [stopKey]);
+
+  // Redraw pins whenever places, seen, stops, or selection changes
+  useEffect(() => {
+    const layer = pinLayerRef.current;
     if (!layer) return;
     layer.clearLayers();
-
-    if (stops.length > 1) {
-      L.polyline(stops.map((p) => [p.location.lat, p.location.lng]), {
-        color: COLORS.trail, weight: 4, dashArray: "2 10", lineCap: "round",
-      }).addTo(layer);
-    }
 
     places.forEach((p) => {
       const at = [p.location.lat, p.location.lng];
@@ -51,7 +81,7 @@ export default function RealMap({ places, seen, stops, selected, onSelect, onFai
       if (n) {
         marker = L.marker(at, {
           icon: L.divIcon({ className: "", html: `<span class="trail-pin${isSel ? " sel" : ""}">${n}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] }),
-          title: p.name.en,
+          title: p.name?.en || p.name?.ar || "",
         });
       } else {
         marker = L.circleMarker(at, {
@@ -64,6 +94,13 @@ export default function RealMap({ places, seen, stops, selected, onSelect, onFai
       }
       marker.on("click", () => onSelect(p.id)).addTo(layer);
     });
+
+    if (selected && mapRef.current) {
+      const selPlace = places.find((p) => p.id === selected);
+      if (selPlace?.location?.lat != null) {
+        mapRef.current.panTo([selPlace.location.lat, selPlace.location.lng], { animate: true });
+      }
+    }
   }, [places, seen, stops, selected]);
 
   return <div ref={boxRef} className="leaflet-box" dir="ltr" />;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { getPlace, stamp, POINTS } from "../store.js";
 import { useLang } from "../i18n.jsx";
@@ -20,6 +20,7 @@ export default function Place() {
   const place = getPlace(id);
   const [lang, setLang] = useState(uiLang);
   const [isNew, setIsNew] = useState(false);
+  const stampedIdRef = useRef(null);
   const [, tick] = useState(0);
   useEffect(() => {
     const f = () => tick((n) => n + 1);
@@ -28,7 +29,10 @@ export default function Place() {
   }, []);
 
   useEffect(() => {
-    if (place) setIsNew(stamp(place.id));
+    if (place && stampedIdRef.current !== place.id) {
+      stampedIdRef.current = place.id;
+      setIsNew(stamp(place.id));
+    }
     window.scrollTo(0, 0);
   }, [id]);
   useEffect(() => setLang(uiLang), [uiLang]);

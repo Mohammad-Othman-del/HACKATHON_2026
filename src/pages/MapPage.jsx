@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getAllPlaces, getPassport, getTrail, setTrail, IS_PREVIEW } from "../store.js";
+import { googleMapsTrailUrl } from "../lib/trailGeo.js";
 import { useLang } from "../i18n.jsx";
 import Icon from "../components/Icon.jsx";
 import RealMap from "../components/RealMap.jsx";
@@ -42,6 +43,7 @@ export default function MapPage() {
   const stops = (trail?.stops || []).map((s) => places.find((p) => p.id === s.id)).filter(Boolean);
   const stopNum = (id) => stops.findIndex((p) => p.id === id) + 1;
   const sel = places.find((p) => p.id === selected);
+  const gmapsUrl = stops.length > 1 ? googleMapsTrailUrl(stops) : null;
 
   function clearTrail() {
     setTrail(null);
@@ -54,6 +56,23 @@ export default function MapPage() {
         <h1>{t("mapTitle")}</h1>
         <p className="lead">{t(real ? "mapSubReal" : "mapSub")}</p>
       </div>
+
+      {stops.length > 1 && trail && (
+        <div className="trail-banner">
+          <div>
+            <strong>{trail.title}</strong>
+            <small>
+              {stops.length} {t("stops")}
+              {trail.totalWalkMinutes > 0 ? ` · ${trail.totalWalkMinutes} ${t("minWalk")}` : ""}
+            </small>
+          </div>
+          {gmapsUrl && (
+            <a className="btn btn-gold mini" href={gmapsUrl} target="_blank" rel="noreferrer">
+              <Icon name="compass" size={15} /> {t("directions")}
+            </a>
+          )}
+        </div>
+      )}
 
       <div className="map-wrap">
         {real && (
@@ -119,6 +138,11 @@ export default function MapPage() {
       <div className="row">
         <Link to="/trail" className="btn btn-navy"><Icon name="compass" size={18} /> {t("planTrail")}</Link>
         {stops.length > 1 && <button className="btn btn-line" onClick={clearTrail}>{t("clearTrail")}</button>}
+        {!IS_PREVIEW && navigator.onLine && (
+          <button className="btn btn-line" onClick={() => setReal((r) => !r)}>
+            {real ? t("mapIllustrated") : t("mapStreet")}
+          </button>
+        )}
       </div>
     </main>
   );

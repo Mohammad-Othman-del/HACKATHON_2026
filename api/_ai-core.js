@@ -3,16 +3,20 @@
 //   GEMINI_API_KEY  -> Google Gemini
 //   OPENAI_API_KEY  -> OpenAI
 //   none            -> returns "MOCK" so the frontend uses demo answers
-export async function askAI(prompt, env = process.env) {
+export async function askAI(prompt, env = process.env, { json = false } = {}) {
   if (!prompt) throw new Error("Missing prompt");
 
   if (env.GEMINI_API_KEY) {
     const model = env.GEMINI_MODEL || "gemini-2.5-flash";
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
+    const body = {
+      contents: [{ parts: [{ text: prompt }] }],
+      ...(json ? { generationConfig: { responseMimeType: "application/json" } } : {}),
+    };
     const r = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+      body: JSON.stringify(body),
     });
     const data = await r.json();
     if (!r.ok) throw new Error(data?.error?.message || "Gemini error");
@@ -20,16 +24,18 @@ export async function askAI(prompt, env = process.env) {
   }
 
   if (env.OPENAI_API_KEY) {
+    const body = {
+      model: env.OPENAI_MODEL || "gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
+      ...(json ? { response_format: { type: "json_object" } } : {}),
+    };
     const r = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${env.OPENAI_API_KEY}`,
       },
-      body: JSON.stringify({
-        model: env.OPENAI_MODEL || "gpt-4o-mini",
-        messages: [{ role: "user", content: prompt }],
-      }),
+      body: JSON.stringify(body),
     });
     const data = await r.json();
     if (!r.ok) throw new Error(data?.error?.message || "OpenAI error");

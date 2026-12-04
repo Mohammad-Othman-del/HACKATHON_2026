@@ -14,8 +14,8 @@ function localApi(env) {
         req.on("end", async () => {
           res.setHeader("Content-Type", "application/json");
           try {
-            const { prompt } = JSON.parse(body || "{}");
-            const text = await askAI(prompt, env);
+            const { prompt, json } = JSON.parse(body || "{}");
+            const text = await askAI(prompt, env, { json: Boolean(json) });
             res.end(JSON.stringify({ text }));
           } catch (e) {
             res.statusCode = 500;

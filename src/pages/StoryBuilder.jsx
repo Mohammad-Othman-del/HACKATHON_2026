@@ -94,7 +94,7 @@ Reply with JSON only, no extra text:
     let parsed = null;
     let live = false;
     try {
-      const text = await askAI(prompt);
+      const text = await askAI(prompt, { json: true });
       if (text) {
         parsed = parseJSON(text);
         live = true;

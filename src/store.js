@@ -157,11 +157,11 @@ export function redeemOffer(place) {
 
 // ---------- AI ----------
 /** Calls /api/ai. Returns the model's text, or null when no API key is set (mock mode). */
-export async function askAI(prompt) {
+export async function askAI(prompt, { json = false } = {}) {
   const r = await fetch("/api/ai", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt }),
+    body: JSON.stringify({ prompt, json }),
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || "AI request failed");

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IS_PREVIEW } from "../store.js";
 import Icon from "./Icon.jsx";
 
@@ -6,6 +6,7 @@ import Icon from "./Icon.jsx";
 export default function PlaceImage({ place, className = "" }) {
   const [failed, setFailed] = useState(false);
   const src = IS_PREVIEW && place.image?.startsWith("/") ? null : place.image;
+  useEffect(() => setFailed(false), [src]);
   if (!src || failed) {
     return (
       <div className={`img-fallback ${className}`}>
