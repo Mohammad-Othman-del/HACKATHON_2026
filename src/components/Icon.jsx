@@ -22,6 +22,7 @@ const ICONS = {
   image: <><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m4 17 5-4.5 3.5 3L15.5 13 20 17.5" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   headphones: <><path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3" /><rect x="3.5" y="14" width="4" height="6" rx="1.5" /><rect x="16.5" y="14" width="4" height="6" rx="1.5" /></>,
+  filter: <path d="M4 5.5h16l-6.2 7.2V19l-3.6 1.5v-7.8z" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   // categories
   gates: <><path d="M5 21V10a7 7 0 0 1 14 0v11" /><path d="M9.5 21v-9a2.5 2.5 0 0 1 5 0v9M3 21h18" /></>,

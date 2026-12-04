@@ -27,11 +27,15 @@ ${facts}
 Answer the visitor's question in ${lang === "ar" ? "Arabic" : "English"}, in 2-3 short sentences.
 Use ONLY the facts above. If they don't cover the question, say you don't know and suggest asking the owner.
 Question: ${q}`;
-    let answer = null;
+    let answer = null, err = "";
     try {
       answer = await askAI(prompt);
-    } catch {}
-    setMessages((m) => [...m, answer ? { from: "guide", text: answer.trim() } : { from: "off", text: t("guideOff") }]);
+    } catch (e) {
+      err = String(e.message || e);
+      console.error("AI request failed:", err);
+    }
+    // err = the AI call failed (bad key, quota, no internet); no err and no answer = no key set
+    setMessages((m) => [...m, answer ? { from: "guide", text: answer.trim() } : { from: "off", text: err ? `${t("guideErr")} (${err})` : t("guideOff") }]);
     setBusy(false);
   }
 

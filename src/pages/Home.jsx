@@ -7,16 +7,17 @@ import Icon from "../components/Icon.jsx";
 
 export default function Home() {
   const { t, pick } = useLang();
-  const [filter, setFilter] = useState("all");
   const [offline, setOffline] = useState(isOfflineReady() ? "ready" : "idle");
   const places = getAllPlaces();
   const seen = getPassport();
-  const list = places.filter((p) => filter === "all" || p.type === filter);
-  const filters = [
-    { key: "all", label: t("all") },
-    { key: "shop", label: t("shops") },
-    { key: "historical", label: t("historic") },
-  ];
+  const [panel, setPanel] = useState(false);
+  const [cat, setCat] = useState(null);
+  const [unseen, setUnseen] = useState(false);
+  const cats = [...new Set(places.map((p) => p.category).filter(Boolean))];
+  const active = (cat ? 1 : 0) + (unseen ? 1 : 0);
+  const list = places.filter(
+    (p) => (!cat || p.category === cat) && (!unseen || !seen.includes(p.id)),
+  );
 
   async function goOffline() {
     setOffline("saving");
@@ -60,21 +61,34 @@ export default function Home() {
       </section>
 
       <div className="section-head">
-        <h2>{t("places")} <span className="count">{list.length}</span></h2>
-        <div className="chips" role="tablist">
-          {filters.map((f) => (
-            <button
-              key={f.key}
-              role="tab"
-              aria-selected={filter === f.key}
-              className={`chip ${filter === f.key ? "on" : ""}`}
-              onClick={() => setFilter(f.key)}
-            >
-              {f.label}
-            </button>
-          ))}
+        <div className="chips">
+          <button className={`chip filter-btn ${panel || active ? "on" : ""}`} aria-expanded={panel} onClick={() => setPanel((v) => !v)}>
+            <Icon name="filter" size={16} /> {t("filterBtn")}{active > 0 && <b className="filter-badge">{active}</b>}
+          </button>
         </div>
+        <h2>{t("places")} <span className="count">{list.length}</span></h2>
       </div>
+
+      {panel && (
+        <div className="filter-panel">
+          <small>{t("filterCat")}</small>
+          <div className="chips">
+            {cats.map((c) => (
+              <button key={c} className={`chip ${cat === c ? "on" : ""}`} onClick={() => setCat(cat === c ? null : c)}>
+                <Icon name={c} size={16} /> {t("cat_" + c)}
+              </button>
+            ))}
+          </div>
+          <label className="filter-check">
+            <input type="checkbox" checked={unseen} onChange={(e) => setUnseen(e.target.checked)} /> {t("filterUnseen")}
+          </label>
+          {active > 0 && (
+            <button className="btn btn-line mini" onClick={() => { setCat(null); setUnseen(false); }}>{t("filterClear")}</button>
+          )}
+        </div>
+      )}
+
+      {list.length === 0 && <p className="hint">{t("filterNone")}</p>}
 
       <div className="grid">
         {list.map((p) => (
