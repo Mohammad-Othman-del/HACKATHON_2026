@@ -187,20 +187,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   width: 100%; aspect-ratio: 1 / 1.05; object-fit: cover; border-radius: 999px 999px 0 0;
   border: 5px solid #3a2516; border-bottom: 0; box-shadow: 0 -2px 0 #241509;
 }
-/* Text plaque: same nested gateway arches as the hero banner */
+/* Text plaque: solid dark brown */
 .card-body {
   position: relative; overflow: hidden; isolation: isolate; flex: 1; justify-content: center;
   margin-top: 6px; padding: 12px 8px 14px; display: flex; flex-direction: column; gap: 2px; text-align: center; align-items: center;
   border-radius: 12px; background: var(--ink); color: var(--paper);
-}
-.card-body::before, .card-body::after {
-  content: ""; position: absolute; z-index: -1; pointer-events: none;
-  inset-inline-end: -22px; bottom: -4px; width: 96px; height: 120%;
-  border: 2px solid rgb(233 214 166 / 0.28); border-bottom: 0; border-radius: 48px 48px 0 0;
-}
-.card-body::after {
-  inset-inline-end: -4px; width: 60px; border-color: rgb(233 214 166 / 0.2); border-radius: 30px 30px 0 0;
-  background: rgb(233 214 166 / 0.08); height: 95%;
 }
 .card-body h3 { color: var(--paper); }
 .card-body small { color: var(--gold-soft); }
