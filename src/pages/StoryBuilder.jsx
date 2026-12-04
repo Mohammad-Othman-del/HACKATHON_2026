@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { askAI, parseJSON, addCustomPlace, slugify } from "../store.js";
+import { askAI, parseJSON, addCustomPlace, slugify, photoToDataUrl, fileToDataUrl } from "../store.js";
 import { useLang } from "../i18n.jsx";
 import Icon from "../components/Icon.jsx";
 
@@ -26,6 +26,7 @@ export default function StoryBuilder() {
   const [founded, setFounded] = useState("");
   const [notes, setNotes] = useState("");
   const [audioUrl, setAudioUrl] = useState(null);
+  const [photos, setPhotos] = useState([]);
   const [recording, setRecording] = useState(false);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -112,6 +113,20 @@ Reply with JSON only, no extra text:
     setLoading(false);
   }
 
+  async function pickPhotos(e) {
+    const files = [...e.target.files];
+    e.target.value = "";
+    try {
+      const urls = await Promise.all(files.map((f) => photoToDataUrl(f)));
+      setPhotos((p) => [...p, ...urls]);
+    } catch {}
+  }
+  async function pickAudio(e) {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (f) try { setAudioUrl(await fileToDataUrl(f)); } catch {}
+  }
+
   function publish() {
     const id = slugify(result.name?.en || name);
     const place = {
@@ -121,12 +136,16 @@ Reply with JSON only, no extra text:
       name: result.name,
       founded: founded ? Number(founded) || founded : null,
       story: result.story,
-      image: null,
+      image: photos[0] || null,
+      photos,
       audio: audioUrl,
       custom: true,
     };
     // if the recording is too big for browser storage, save the story without it
-    if (!addCustomPlace(place)) addCustomPlace({ ...place, audio: null });
+    // then drop the audio, then the extra photos, until it fits
+    if (!addCustomPlace(place) && !addCustomPlace({ ...place, audio: null })) {
+      addCustomPlace({ ...place, audio: null, image: null, photos: [] });
+    }
     navigate(`/place/${id}`);
   }
 
@@ -172,7 +191,24 @@ Reply with JSON only, no extra text:
                 <button className="btn btn-rec" onClick={startRecording}><Icon name="mic" size={18} /> {t("record")}</button>
               )}
               {recording && <span className="rec-dot">{t("recording")}</span>}
+              <label className="btn btn-line">
+                <Icon name="plus" size={18} /> {t("uploadAudio")}
+                <input type="file" accept="audio/*" hidden onChange={pickAudio} />
+              </label>
               {audioUrl && !recording && <audio controls src={audioUrl} />}
+            </div>
+
+            <label>{t("photosOpt")}</label>
+            <div className="album">
+              {photos.map((src, i) => (
+                <button key={i} type="button" className="album-item" aria-label={t("removePhoto")} onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))}>
+                  <img src={src} alt="" />
+                </button>
+              ))}
+              <label className="album-item album-add">
+                <Icon name="image" size={26} /> <small>{t("addPhotos")}</small>
+                <input type="file" accept="image/*" multiple hidden onChange={pickPhotos} />
+              </label>
             </div>
 
             <label htmlFor="shop-notes">{t("ownerNotes")}</label>

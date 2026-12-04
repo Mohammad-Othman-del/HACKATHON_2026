@@ -26,6 +26,33 @@ export function getCustomPlaces() {
   return load("customPlaces", []);
 }
 
+// Photos and audio that someone added to a place from the place page (kept in this browser).
+export function getMedia() {
+  return load("placeMedia", {});
+}
+
+/** Adds photos and/or an audio file to a place. Returns false if browser storage is full. */
+export function addMedia(id, { photos = [], audio } = {}) {
+  const all = getMedia();
+  const cur = all[id] || { photos: [], audio: null };
+  all[id] = { photos: [...cur.photos, ...photos], audio: audio ?? cur.audio };
+  return save("placeMedia", all);
+}
+
+export function removePhoto(id, src) {
+  const all = getMedia();
+  if (!all[id]) return;
+  all[id] = { ...all[id], photos: all[id].photos.filter((x) => x !== src) };
+  save("placeMedia", all);
+}
+
+function withMedia(p) {
+  const m = getMedia()[p.id];
+  const base = [p.image, ...(p.photos || [])].filter(Boolean);
+  const photos = [...new Set([...base, ...(m?.photos || [])])];
+  return { ...p, photos, audio: m?.audio || p.audio };
+}
+
 export function getAllPlaces() {
   const custom = getCustomPlaces();
   const customIds = new Set(custom.map((p) => p.id));
@@ -34,7 +61,35 @@ export function getAllPlaces() {
   return [
     ...custom,
     ...basePlaces.filter((p) => !customIds.has(p.id) && p.status !== "fill-in"),
-  ];
+  ].map(withMedia);
+}
+
+/** Reads a picked photo, shrinks it and returns a small JPEG data URL (so it fits in storage). */
+export function photoToDataUrl(file, max = 1000) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.78));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+    img.src = url;
+  });
+}
+
+export function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
 }
 
 export function getPlace(id) {

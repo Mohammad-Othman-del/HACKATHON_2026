@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { getAllPlaces, getPassport, getTrail, setTrail, IS_PREVIEW } from "../store.js";
 import { useLang } from "../i18n.jsx";
 import Icon from "../components/Icon.jsx";
@@ -33,7 +33,8 @@ export default function MapPage() {
   const { t, pick } = useLang();
   const places = getAllPlaces().filter((p) => p.location?.lat);
   const seen = getPassport();
-  const [selected, setSelected] = useState(null);
+  const [params] = useSearchParams();
+  const [selected, setSelected] = useState(params.get("focus"));
   const [trail, setTrailState] = useState(getTrail());
   // the real map needs internet; the claude.ai preview blocks map tiles too
   const [real, setReal] = useState(!IS_PREVIEW && navigator.onLine);

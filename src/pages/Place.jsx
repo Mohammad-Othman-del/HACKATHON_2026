@@ -6,6 +6,8 @@ import PlaceImage from "../components/PlaceImage.jsx";
 import Icon from "../components/Icon.jsx";
 import GuideChat from "../components/GuideChat.jsx";
 import ShopOffers from "../components/ShopOffers.jsx";
+import PlaceMap from "../components/PlaceMap.jsx";
+import PlaceMedia from "../components/PlaceMedia.jsx";
 
 const LANGS = [
   { key: "ar", label: "عربي", dir: "rtl" },
@@ -18,6 +20,12 @@ export default function Place() {
   const place = getPlace(id);
   const [lang, setLang] = useState(uiLang);
   const [isNew, setIsNew] = useState(false);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const f = () => tick((n) => n + 1);
+    window.addEventListener("placeMedia", f);
+    return () => window.removeEventListener("placeMedia", f);
+  }, []);
 
   useEffect(() => {
     if (place) setIsNew(stamp(place.id));
@@ -51,7 +59,7 @@ export default function Place() {
         </div>
       )}
       <div className="place-top">
-        <PlaceImage place={place} className="arch" />
+        <PlaceImage place={{ ...place, image: place.photos?.[0] || place.image }} className="arch" />
         <div className="place-head">
           <small className="eyebrow">{t("cat_" + place.category)} {place.demo && <span className="demo-badge">{t("demoBadge")}</span>}</small>
           <h1 dir={current.dir}>{name}</h1>
@@ -72,18 +80,15 @@ export default function Place() {
         </div>
       )}
 
-      {place.audio && (
-        <div className="audio-box">
-          <p><Icon name="mic" size={18} /> {t("hearOwner")}</p>
-          <audio controls src={place.audio} />
-        </div>
-      )}
+      <PlaceMedia key={"m" + place.id} place={place} />
 
       <article className="story" dir={current.dir} lang={current.key}>
         {story ? story.split("\n").map((para, i) => <p key={i}>{para}</p>) : <p>{t("noStory")}</p>}
       </article>
 
       {place.demo && <p className="note">{t("demoNote")}</p>}
+
+      <PlaceMap key={"p" + place.id} place={place} />
 
       <ShopOffers key={"o" + place.id} place={place} />
 
